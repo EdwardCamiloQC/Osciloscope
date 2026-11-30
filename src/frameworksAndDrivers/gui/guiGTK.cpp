@@ -18,6 +18,28 @@ using namespace DRV_FRAMW;
 #define WIDGET_WIDTH 150
 #define WIDGET_LENGHT 30
 
+#ifndef RESOURCE_PATH
+    #define RESOURCE_PATH "resources/"
+#endif
+
+//==================================================
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// CONST
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+//==================================================
+const std::string shaderPathVertex = std::string(RESOURCE_PATH) + "shaders/codeVertexES.vs";
+const std::string shaderPathFragment = std::string(RESOURCE_PATH) + "shaders/codeFragmentES.fs";
+
+const std::string cssPathWindow = std::string(RESOURCE_PATH) + "styles/window.css";
+const std::string cssPathGlArea = std::string(RESOURCE_PATH) + "styles/glArea.css";
+const std::string cssPathConsole = std::string(RESOURCE_PATH) + "styles/console.css";
+const std::string cssPathButtons = std::string(RESOURCE_PATH) + "styles/buttons.css";
+const std::string cssPathCheckButtons = std::string(RESOURCE_PATH) + "styles/checkButtons.css";
+const std::string cssPathLabels = std::string(RESOURCE_PATH) + "styles/labels.css";
+const std::string cssPathSpinButtons = std::string(RESOURCE_PATH) + "styles/spinButtons.css";
+const std::string cssPathDrops = std::string(RESOURCE_PATH) + "styles/drops.css";
+
+
 //==================================================
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 // PUBLIC METHODS
@@ -217,7 +239,7 @@ void GuiGtk::set_displacement_time([[maybe_unused]]long sec, long nsec){
 //==================================================
 GuiGtk::GuiGtk(){
     M_ = 8 * (timeDiv_ * fs_ / 1000.0f- 1);
-    appGtkPtr_ = gtk_application_new("com.ed.oscilloscope", G_APPLICATION_DEFAULT_FLAGS);
+    appGtkPtr_ = gtk_application_new("io.github.EdwardCamiloQC.Osciloscope", G_APPLICATION_DEFAULT_FLAGS);
 }
 
 GuiGtk::~GuiGtk(){
@@ -503,7 +525,7 @@ void GuiGtk::realize_voltage_callback(GtkGLArea *area, [[maybe_unused]]gpointer 
         return;
     }
 
-    ProgramShader shader("./resources/shaders/codeVertexES.vs", "./resources/shaders/codeFragmentES.fs");
+    ProgramShader shader(shaderPathVertex.c_str(), shaderPathFragment.c_str());
     idShaderVolt_ = shader.shaderProgramId;
 
     glEnable(GL_CULL_FACE);
@@ -593,7 +615,7 @@ void GuiGtk::realize_spectrum_callback(GtkGLArea *area, [[maybe_unused]]gpointer
         return;
     }
 
-    ProgramShader shader("./resources/shaders/codeVertexES.vs", "./resources/shaders/codeFragmentES.fs");
+    ProgramShader shader(shaderPathVertex.c_str(), shaderPathFragment.c_str());
     idShaderSpec_ = shader.shaderProgramId;
 
     glEnable(GL_CULL_FACE);
@@ -1001,35 +1023,35 @@ void GuiGtk::apply_css_styles(){
     GFile *fileCssPt = nullptr;
 
     #if defined(_GTK4_DEF_)
-        fileCssPt = g_file_new_for_path("./resources/styles/window.css");
+        fileCssPt = g_file_new_for_path(cssPathWindow.c_str());
         gtk_css_provider_load_from_file(providerCssWindowPt, fileCssPt);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/glArea.css"); 
+        fileCssPt = g_file_new_for_path(cssPathGlArea.c_str());
         gtk_css_provider_load_from_file(providerCssGlAreasPt, fileCssPt);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/console.css"); 
+        fileCssPt = g_file_new_for_path(cssPathConsole.c_str());
         gtk_css_provider_load_from_file(providerCssConsolePt, fileCssPt);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/buttons.css"); 
+        fileCssPt = g_file_new_for_path(cssPathButtons.c_str());
         gtk_css_provider_load_from_file(providerCssButtonsPt, fileCssPt);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/checkButtons.css"); 
+        fileCssPt = g_file_new_for_path(cssPathCheckButtons.c_str());
         gtk_css_provider_load_from_file(providerCssChecksPt, fileCssPt);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/labels.css"); 
+        fileCssPt = g_file_new_for_path(cssPathLabels.c_str());
         gtk_css_provider_load_from_file(providerCssLabelsPt, fileCssPt);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/spinButtons.css"); 
+        fileCssPt = g_file_new_for_path(cssPathSpinButtons.c_str());
         gtk_css_provider_load_from_file(providerCssSpinButtonsPt, fileCssPt);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/drops.css"); 
+        fileCssPt = g_file_new_for_path(cssPathDrops.c_str());
         gtk_css_provider_load_from_file(providerCssDropsPt, fileCssPt);
         g_object_unref(fileCssPt);
 
@@ -1063,35 +1085,35 @@ void GuiGtk::apply_css_styles(){
         gtk_widget_add_css_class(dropPortPtr_, "dropdown");
         gtk_widget_add_css_class(buttonPortPtr_, "port-closed");
     #elif defined(_GTK3_DEF_)
-        fileCssPt = g_file_new_for_path("./resources/styles/window.css");
+        fileCssPt = g_file_new_for_path(cssPathWindow.c_str());
         gtk_css_provider_load_from_file(providerCssWindowPt, fileCssPt, nullptr);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/glArea.css"); 
+        fileCssPt = g_file_new_for_path(cssPathGlArea.c_str());
         gtk_css_provider_load_from_file(providerCssGlAreasPt, fileCssPt, nullptr);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/console.css"); 
+        fileCssPt = g_file_new_for_path(cssPathConsole.c_str());
         gtk_css_provider_load_from_file(providerCssConsolePt, fileCssPt, nullptr);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/buttons.css"); 
+        fileCssPt = g_file_new_for_path(cssPathButtons.c_str());
         gtk_css_provider_load_from_file(providerCssButtonsPt, fileCssPt, nullptr);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/checkButtons.css"); 
+        fileCssPt = g_file_new_for_path(cssPathCheckButtons.c_str());
         gtk_css_provider_load_from_file(providerCssChecksPt, fileCssPt, nullptr);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/labels.css"); 
+        fileCssPt = g_file_new_for_path(cssPathLabels.c_str());
         gtk_css_provider_load_from_file(providerCssLabelsPt, fileCssPt, nullptr);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/spinButtons.css"); 
+        fileCssPt = g_file_new_for_path(cssPathSpinButtons.c_str());
         gtk_css_provider_load_from_file(providerCssSpinButtonsPt, fileCssPt, nullptr);
         g_object_unref(fileCssPt);
 
-        fileCssPt = g_file_new_for_path("./resources/styles/drops.css"); 
+        fileCssPt = g_file_new_for_path(cssPathDrops.c_str());
         gtk_css_provider_load_from_file(providerCssDropsPt, fileCssPt, nullptr);
         g_object_unref(fileCssPt);
 
