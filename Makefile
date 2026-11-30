@@ -52,7 +52,7 @@ VPATH =	$(SRC_DIR):\
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #==================================================
 PROJECT = $(notdir $(shell pwd))
-VERSION = 3.0.0
+VERSION = 3.0.1
 
 HOST_ARCH := $(shell dpkg --print-architecture)
 SYSROOT = /
@@ -230,7 +230,8 @@ ifeq ($(CONSTRUCTION), debug)
 		-Werror \
 		-g \
 		-O0 \
-		-fno-omit-frame-pointer
+		-fno-omit-frame-pointer \
+		-DRESOURCE_PATH=\"resources/\"
 		ifeq ($(INSPECTOR), asan)
 			CFLAGS += -fsanitize=address,undefined
 			FLAGS_LD +=	-fsanitize=address,undefined
@@ -242,7 +243,8 @@ else ifeq ($(CONSTRUCTION), release)
 		-fvisibility=hidden \
 		-fPIE \
 		-Wformat \
-		-Wformat-security
+		-Wformat-security \
+		-DRESOURCE_PATH=\"/usr/share/$(PROJECT)/resources/\"
 	FLAGS_LD +=	-Wl,-z,relro \
 		-Wl,-z,now \
 		-Wl,--as-needed \
@@ -343,6 +345,7 @@ package:
 	@mkdir -p ./pkg/$(GTK)/$(ARCH)/usr/share/applications
 	@mkdir -p ./pkg/$(GTK)/$(ARCH)/usr/share/icons/hicolor/256x256/apps
 	@mkdir -p ./pkg/$(GTK)/$(ARCH)/usr/share/$(PROJECT)/resources
+	@mkdir -p $(RELEASES_DIR)/$(VERSION)
 
 	# Generate control
 	sed \
@@ -355,7 +358,7 @@ package:
 	install -m 644 packaging/config.conf.in ./pkg/$(GTK)/$(ARCH)/etc/$(PROJECT)/$(PROJECT).conf
 
 	# Copy desktop entry
-	install -m 644	packaging/application.desktop.in ./pkg/$(GTK)/$(ARCH)/usr/share/applications/com.ed.oscilloscope.desktop
+	install -m 644	packaging/application.desktop.in ./pkg/$(GTK)/$(ARCH)/usr/share/applications/io.github.EdwardCamiloQC.Osciloscope.desktop
 
 	# Copy executable
 	install -m 755 ./build/$(GTK)/$(ARCH)/none/$(PROJECT) ./pkg/$(GTK)/$(ARCH)/usr/bin
@@ -366,4 +369,4 @@ package:
 	@cp -r ./resources/styles ./pkg/$(GTK)/$(ARCH)/usr/share/$(PROJECT)/resources/
 
 	# Build Debian package
-	dpkg-deb --root-owner-group -Zgzip --build ./pkg/$(GTK)/$(ARCH) $(RELEASES_DIR)/$(PROJECT)-$(VERSION)-$(GTK)-$(ARCH).deb
+	dpkg-deb --root-owner-group -Zgzip --build ./pkg/$(GTK)/$(ARCH) $(RELEASES_DIR)/$(VERSION)/$(PROJECT)-$(VERSION)-$(GTK)-$(ARCH).deb
