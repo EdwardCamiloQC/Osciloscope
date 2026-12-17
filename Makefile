@@ -280,8 +280,7 @@ INCLUDES += $(shell $(PKG_CONFIG_ENV) pkg-config --cflags libusb-1.0)
 
 LIBRARIES += -lepoxy \
 	-ludev \
-	-lusb-1.0 \
-	-lserial
+	-lusb-1.0
 
 #==================================================
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
