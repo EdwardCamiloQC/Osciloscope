@@ -23,7 +23,7 @@ WHITE = \033[1;37m
 
 #==================================================
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-# PATHS
+# DEFINITIONS
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #==================================================
 BUILD_DIR := build
@@ -44,15 +44,14 @@ VPATH =	$(SRC_DIR):\
 		$(SRC_DIR)/frameworksAndDrivers/serialPort/:\
 		$(SRC_DIR)/frameworksAndDrivers/shaderCompiler/:\
 		$(SRC_DIR)/common/math/:\
-		$(SRC_DIR)/common/dataStructures/:
+		$(SRC_DIR)/common/dataStructures/:\
+		$(SRC_DIR)/common/routes/:
 
-#==================================================
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-# VARIABLES
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#==================================================
 PROJECT = $(notdir $(shell pwd))
-VERSION = 3.0.1
+VERSION = 3.0.2
+
+OPENGL_TYPE ?= core
+OPENGL_VERSION ?= 3_3
 
 HOST_ARCH := $(shell dpkg --print-architecture)
 SYSROOT = /
@@ -60,84 +59,36 @@ RUN_EXECUTABLE := $(BUILD_DIR)/$(PROJECT)
 COMPILER := g++
 DEBUGER := gdb
 
-ARCH ?= amd64
+ARCH ?= $(HOST_ARCH)
 INSPECTOR ?= none
 CONSTRUCTION ?= debug
 GTK ?= gtk4
 
+VERSION_DIR = $(GTK)/$(OPENGL_TYPE)/$(OPENGL_VERSION)
+PROJECT_VERSION = $(PROJECT)-v$(VERSION)-$(GTK)-OpenGL$(OPENGL_TYPE)-$(OPENGL_VERSION)-$(ARCH)
+
+BIN_NAME := $(PROJECT)
+
+PKG_DIR := ./pkg/$(VERSION_DIR)/$(ARCH)
+
+DESKTOP_FILE_APP := packaging/applicationByGLCore.desktop.in
+
 #==================================================
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-# BUILD_DIR (GTK, ARCHITECTURE, INSPECTOR)
+# BUILD_DIR & EXECUTABLE
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #==================================================
-ifeq ($(GTK), gtk3)
-	ifeq ($(ARCH), amd64)
-		ifeq ($(INSPECTOR), none)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), asan)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), valgrind)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		endif
-	else ifeq ($(ARCH), i386)
-		ifeq ($(INSPECTOR), none)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), asan)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), valgrind)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		endif
-	else ifeq ($(ARCH), arm64)
-		ifeq ($(INSPECTOR), none)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), asan)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), valgrind)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		endif
-	else ifeq ($(ARCH), armhf)
-		ifeq ($(INSPECTOR), none)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), asan)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), valgrind)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		endif
-	endif
-else ifeq ($(GTK), gtk4)
-	ifeq ($(ARCH), amd64)
-		ifeq ($(INSPECTOR), none)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), asan)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), valgrind)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		endif
-	else ifeq ($(ARCH), i386)
-		ifeq ($(INSPECTOR), none)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), asan)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), valgrind)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		endif
-	else ifeq ($(ARCH), arm64)
-		ifeq ($(INSPECTOR), none)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), asan)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), valgrind)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		endif
-	else ifeq ($(ARCH), armhf)
-		ifeq ($(INSPECTOR), none)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), asan)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		else ifeq ($(INSPECTOR), valgrind)
-			BUILD_DIR := $(BUILD_DIR)/$(GTK)/$(ARCH)/$(INSPECTOR)
-		endif
-	endif
+ifeq ($(INSPECTOR), none)
+	BUILD_DIR := $(BUILD_DIR)/$(INSPECTOR)/$(VERSION_DIR)
+	RUN_EXECUTABLE := $(BUILD_DIR)/$(BIN_NAME) 1> ./logs/out.log 2> ./logs/error.log
+else ifeq ($(INSPECTOR), asan)
+	BUILD_DIR := $(BUILD_DIR)/$(INSPECTOR)/$(VERSION_DIR)
+	RUN_EXECUTABLE := LSAN_OPTIONS=suppressions=lsan.supp $(BUILD_DIR)/$(BIN_NAME) 1> ./logs/out.log 2> ./logs/error.log
+else ifeq ($(INSPECTOR), valgrind)
+	BUILD_DIR := $(BUILD_DIR)/$(INSPECTOR)/$(VERSION_DIR)
+	RUN_EXECUTABLE := valgrind --leak-check=full $(BUILD_DIR)/$(BIN_NAME) 1> ./logs/out.log 2> ./logs/error.log
+else
+	@echo -e "$(RED) Inspector erroneo. $(NORMAL)"
 endif
 
 #==================================================
@@ -169,19 +120,8 @@ else ifeq ($(ARCH), arm64)
 	PKG_CONFIG_ENV = PKG_CONFIG_SYSROOT_DIR=$(SYSROOT) \
 		PKG_CONFIG_LIBDIR=$(SYSROOT)/usr/lib/aarch64-linux-gnu/pkgconfig:$(SYSROOT)/usr/share/pkgconfig \
 		PKG_CONFIG_PATH=""
-endif
-
-#==================================================
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-# INSPECTOR
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#==================================================
-ifeq ($(INSPECTOR), none)
-	RUN_EXECUTABLE := $(BUILD_DIR)/$(PROJECT) 1> ./logs/out.log 2> ./logs/error.log
-else ifeq ($(INSPECTOR), asan)
-	RUN_EXECUTABLE := LSAN_OPTIONS=suppressions=lsan.supp $(BUILD_DIR)/$(PROJECT) 1> ./logs/out.log 2> ./logs/error.log
-else ifeq ($(INSPECTOR), valgrind)
-	RUN_EXECUTABLE := valgrind --leak-check=full $(BUILD_DIR)/$(PROJECT) 1> ./logs/out.log 2> ./logs/error.log
+else
+	@echo -e "$(RED) Arquitectura incorrecta. $(NORMAL)"
 endif
 
 #==================================================
@@ -210,8 +150,7 @@ OBJECTS = $(addprefix $(BUILD_DIR)/, $(notdir $(SOURCES:.cpp=.o)))
 # CFLAGS, LDFLAGS AND INCLUDES
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #==================================================
-CFLAGS = 	-c \
-			-fstack-protector-strong \
+CFLAGS = 	-fstack-protector-strong \
 			-D_FORTIFY_SOURCE=2 \
 			-std=c++17 \
 			-MMD \
@@ -223,8 +162,75 @@ INCLUDES = -I$(SRC_DIR)
 
 LIBRARIES =
 
+ifeq ($(OPENGL_TYPE), core)
+	CFLAGS += -D_OPENGL_CORE_
+	ifeq ($(OPENGL_VERSION), 4_6)
+		CFLAGS += -D_OPENGL_4_6_ \
+				-D_GLSL_4_60_
+	else ifeq ($(OPENGL_VERSION), 4_5)
+		CFLAGS += -D_OPENGL_4_5_ \
+				-D_GLSL_4_50_
+	else ifeq ($(OPENGL_VERSION), 4_4)
+		CFLAGS += -D_OPENGL_4_4_ \
+				-D_GLSL_4_40_
+	else ifeq ($(OPENGL_VERSION), 4_3)
+		CFLAGS += -D_OPENGL_4_3_ \
+				-D_GLSL_4_30_
+	else ifeq ($(OPENGL_VERSION), 4_2)
+		CFLAGS += -D_OPENGL_4_2_ \
+				-D_GLSL_4_20_
+	else ifeq ($(OPENGL_VERSION), 4_1)
+		CFLAGS += -D_OPENGL_4_1_ \
+				-D_GLSL_4_10_
+	else ifeq ($(OPENGL_VERSION), 4_0)
+		CFLAGS += -D_OPENGL_4_0_ \
+				-D_GLSL_4_00_
+	else ifeq ($(OPENGL_VERSION), 3_3)
+		CFLAGS += -D_OPENGL_3_3_ \
+				-D_GLSL_3_30_
+	else ifeq ($(OPENGL_VERSION), 3_2)
+		CFLAGS += -D_OPENGL_3_2_ \
+				-D_GLSL_1_50_
+	else ifeq ($(OPENGL_VERSION), 3_1)
+		CFLAGS += -D_OPENGL_3_1_ \
+				-D_GLSL_1_40_
+	else ifeq ($(OPENGL_VERSION), 3_0)
+		CFLAGS += -D_OPENGL_3_0_ \
+				-D_GLSL_1_30_
+	else ifeq ($(OPENGL_VERSION), 2_1)
+		CFLAGS += -D_OPENGL_2_1_ \
+				-D_GLSL_1_20_
+	else ifeq ($(OPENGL_VERSION), 2_0)
+		CFLAGS += -D_OPENGL_2_0_ \
+				-D_GLSL_1_10_
+	else
+		@echo -e "$(RED) Versión de OpenGL incorrecta. $(NORMAL)"
+	endif
+else ifeq ($(OPENGL_TYPE), es)
+	CFLAGS += -D_OPENGL_ES_
+	ifeq ($(OPENGL_VERSION), 3_2)
+		CFLAGS += -D_OPENGL_3_2_ \
+				-D_GLSL_3_20_
+	else ifeq ($(OPENGL_VERSION), 3_1)
+		CFLAGS += -D_OPENGL_3_1_ \
+				-D_GLSL_3_10_
+	else ifeq ($(OPENGL_VERSION), 3_0)
+		CFLAGS += -D_OPENGL_3_0_ \
+				-D_GLSL_3_00_
+	else ifeq ($(OPENGL_VERSION), 2_0)
+		CFLAGS += -D_OPENGL_2_0_ \
+				-D_GLSL_1_00_
+		DESKTOP_FILE_APP := packaging/applicationByGLES.desktop.in
+	else
+		@echo -e "$(RED) Versión de OpenGL incorrecta. $(NORMAL)"
+	endif
+else
+	@echo -e "$(RED) Tipo de OpenGL incorrecto. $(NORMAL)"
+endif
+
 ifeq ($(CONSTRUCTION), debug)
-	CFLAGS+= -Wall \
+	CFLAGS+= -c\
+		-Wall \
 		-Wextra \
 		-Wpedantic \
 		-Werror \
@@ -250,6 +256,8 @@ else ifeq ($(CONSTRUCTION), release)
 		-Wl,--as-needed \
 		-pie \
 		-Wl,-rpath,'$$ORIGIN/../lib'
+else
+	@echo -e "$(RED) Opción de compilación incorrecta. $(NORMAL)"
 endif
 
 ifeq ($(GTK), gtk3)
@@ -263,7 +271,7 @@ else ifeq ($(GTK), gtk4)
 	LIBRARIES += $(shell $(PKG_CONFIG_ENV) pkg-config --libs gtk4)
 	GTK_DEPENDENCY = libgtk-4-1
 else
-	$(error "Unsupported GTK version: $(GTK)")
+	$(error "Versión de GTK erronea")
 endif
 
 INCLUDES += $(shell $(PKG_CONFIG_ENV) pkg-config --cflags glib-2.0)
@@ -280,15 +288,16 @@ LIBRARIES += -lepoxy \
 # CONSTRUCTION
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #==================================================
-$(BUILD_DIR)/$(PROJECT): $(OBJECTS)
-	@echo -e "$(LIGHT_CYAN)---------- START LINKING FOR $(ARCH) -----------\$(NORMAL)"
+$(BUILD_DIR)/$(BIN_NAME): $(OBJECTS)
+	@echo -e "$(LIGHT_CYAN)---------- START LINKING FOR $(PROJECT_VERSION) -----------\$(NORMAL)"
 	$(COMPILER) -o $@ $^ $(FLAGS_LD) $(LIBRARIES)
 	@echo -e "$(GREEN)"
 	@cat ./resources/logos/logo.txt
+	@cat ./resources/logos/msgCompile.txt
 	@echo -e "CONSTRUCTION SUCCESS $(NORMAL)"
 
 $(BUILD_DIR)/%.o: %.cpp | $(BUILD_DIR)
-	@echo -e "$(LIGHT_CYAN)COMPILATION($(ARCH))($(CONSTRUCTION)) -----> $(notdir $<)$(NORMAL)"
+	@echo -e "$(LIGHT_CYAN)COMPILATION($(CONSTRUCTION)-$(ARCH)) -----> $(notdir $<)$(NORMAL)"
 	$(COMPILER) $(CFLAGS) $(INCLUDES) $< -o $@
 
 $(BUILD_DIR):
@@ -327,46 +336,66 @@ debugProject:
 .PHONY: genDocs
 genDocs:
 	doxygen Doxyfile
+	@cat ./resources/logos/logo.txt
+	@cat ./resources/logos/msgDocs.txt
 
 endif
 
+.PHONY: construct
+construct:
+	@echo -e "$(LIGHT_CYAN)---------- START CONSTRUCTION FOR $(PROJECT_VERSION) -----------\$(NORMAL)"
+	@mkdir -p $(BUILD_DIR)
+	$(COMPILER) -o $(BUILD_DIR)/$(BIN_NAME) $(SOURCES) $(CFLAGS) $(FLAGS_LD) $(INCLUDES) $(LIBRARIES)
+	@echo -e "$(GREEN)"
+	@cat ./resources/logos/logo.txt
+	@cat ./resources/logos/msgConstruction.txt
+	@echo -e "CONSTRUCTION SUCCESS $(NORMAL)"
+
 .PHONY: package
 package:
-	@echo -e "$(LIGHT_CYAN)---------- PACKAGING FOR $(ARCH) -----------\$(NORMAL)"
+	@echo -e "$(LIGHT_CYAN)---------- PACKAGING FOR $(PROJECT_VERSION) -----------\$(NORMAL)"
 
-	# Clean previous package
-	rm -rf ./pkg/$(GTK)/$(ARCH)
+	@echo -e "$(ORANGE) Clean previous package\ $(NORMAL)"
+	rm -rf $(PKG_DIR)
 
-	# Create directory structure
-	@mkdir -p ./pkg/$(GTK)/$(ARCH)/DEBIAN
-	@mkdir -p ./pkg/$(GTK)/$(ARCH)/etc/$(PROJECT)
-	@mkdir -p ./pkg/$(GTK)/$(ARCH)/usr/bin
-	@mkdir -p ./pkg/$(GTK)/$(ARCH)/usr/lib/$(PROJECT)
-	@mkdir -p ./pkg/$(GTK)/$(ARCH)/usr/share/applications
-	@mkdir -p ./pkg/$(GTK)/$(ARCH)/usr/share/icons/hicolor/256x256/apps
-	@mkdir -p ./pkg/$(GTK)/$(ARCH)/usr/share/$(PROJECT)/resources
+	@echo -e "$(ORANGE) Create directory structure\ $(NORMAL)"
+	@mkdir -p $(PKG_DIR)/DEBIAN
+	@mkdir -p $(PKG_DIR)/etc/$(PROJECT)
+	@mkdir -p $(PKG_DIR)/usr/bin
+	@mkdir -p $(PKG_DIR)/usr/lib/$(PROJECT)
+	@mkdir -p $(PKG_DIR)/usr/share/applications
+	@mkdir -p $(PKG_DIR)/usr/share/icons/hicolor/256x256/apps
+	@mkdir -p $(PKG_DIR)/usr/share/$(PROJECT)/resources
 	@mkdir -p $(RELEASES_DIR)/$(VERSION)
 
-	# Generate control
+	@echo -e "$(ORANGE) Clean previous releases\ $(NORMAL)"
+	rm -f $(RELEASES_DIR)/$(VERSION)/$(PROJECT_VERSION).deb
+
+	@echo -e "$(ORANGE) Generate control \$(NORMAL)"
 	sed \
 		-e 's|@VERSION@|$(VERSION)|g' \
 		-e 's|@ARCH@|$(ARCH)|g' \
 		-e 's|@GTK_DEPENDENCY@|$(GTK_DEPENDENCY)|g' \
-		packaging/control.in > ./pkg/$(GTK)/$(ARCH)/DEBIAN/control
+		packaging/control.in > $(PKG_DIR)/DEBIAN/control
 
-	# Copy configuration
-	install -m 644 packaging/config.conf.in ./pkg/$(GTK)/$(ARCH)/etc/$(PROJECT)/$(PROJECT).conf
+	@echo -e "$(ORANGE) Copy configuration \$(NORMAL)"
+	install -m 644 packaging/config.conf.in $(PKG_DIR)/etc/$(PROJECT)/$(PROJECT).conf
 
-	# Copy desktop entry
-	install -m 644	packaging/application.desktop.in ./pkg/$(GTK)/$(ARCH)/usr/share/applications/io.github.EdwardCamiloQC.Osciloscope.desktop
+	@echo -e "$(ORANGE) Copy desktop entry \$(NORMAL)"
+	install -m 644	$(DESKTOP_FILE_APP) $(PKG_DIR)/usr/share/applications/io.github.EdwardCamiloQC.Osciloscope.desktop
 
-	# Copy executable
-	install -m 755 ./build/$(GTK)/$(ARCH)/none/$(PROJECT) ./pkg/$(GTK)/$(ARCH)/usr/bin
+	@echo -e "$(ORANGE) Copy executable \$(NORMAL)"
+	install -m 755 $(BUILD_DIR)/$(BIN_NAME) $(PKG_DIR)/usr/bin
 
-	# Copy resources
-	@cp ./resources/logos/$(PROJECT).png ./pkg/$(GTK)/$(ARCH)/usr/share/icons/hicolor/256x256/apps/
-	@cp -r ./resources/shaders ./pkg/$(GTK)/$(ARCH)/usr/share/$(PROJECT)/resources/
-	@cp -r ./resources/styles ./pkg/$(GTK)/$(ARCH)/usr/share/$(PROJECT)/resources/
+	@echo -e "$(ORANGE) Copy resources \$(NORMAL)"
+	@cp ./resources/logos/$(PROJECT).png $(PKG_DIR)/usr/share/icons/hicolor/256x256/apps/
+	@cp -r ./resources/shaders $(PKG_DIR)/usr/share/$(PROJECT)/resources/
+	@cp -r ./resources/styles $(PKG_DIR)/usr/share/$(PROJECT)/resources/
 
-	# Build Debian package
-	dpkg-deb --root-owner-group -Zgzip --build ./pkg/$(GTK)/$(ARCH) $(RELEASES_DIR)/$(VERSION)/$(PROJECT)-$(VERSION)-$(GTK)-$(ARCH).deb
+	@echo -e "$(ORANGE) Build Debian package \$(NORMAL)"
+	dpkg-deb --root-owner-group -Zgzip --build $(PKG_DIR) $(RELEASES_DIR)/$(VERSION)/$(PROJECT_VERSION).deb
+
+	@echo -e "$(GREEN)"
+	@cat ./resources/logos/logo.txt
+	@cat ./resources/logos/msgPackage.txt
+	@echo -e "SUCCESSFUL PACKAGING $(NORMAL)"
