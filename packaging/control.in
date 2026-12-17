@@ -1,0 +1,10 @@
+Package: oscilloscope
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: @ARCH@
+Depends: libepoxy0, libserial1, libudev1, libusb-1.0-0, @GTK_DEPENDENCY@
+Maintainer: Edward Camilo <edward.camilo.q@gmail.com>
+Homepage: https://github.com/EdwardCamiloQC/Osciloscope
+Description: Osciloscopio digital.
+ Permite capturar y mostrar hasta 4 señales dependiendo del dispositivo de adquisición.

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Osciloscopio
+GenericName=Osciloscopio Digital
+Comment=Osciloscopio para Linux.
+Exec=/usr/bin/env LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/Osciloscope
+Path=/usr/share/Osciloscope
+Icon=Osciloscope
+Terminal=false
+StartupNotify=true
+Categories=Science;
