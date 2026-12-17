@@ -6,7 +6,7 @@
 #include "application/IDocGenerator.hpp"
 #include "domain/signals/voltageSignal.hpp"
 #include "frameworksAndDrivers/shaderCompiler/shader.hpp"
-#include "domain/VAOs/vaoObject.hpp"
+#include "common/routes/routes.hpp"
 
 using namespace DRV_FRAMW;
 
@@ -17,28 +17,6 @@ using namespace DRV_FRAMW;
 //==================================================
 #define WIDGET_WIDTH 150
 #define WIDGET_LENGHT 30
-
-#ifndef RESOURCE_PATH
-    #define RESOURCE_PATH "resources/"
-#endif
-
-//==================================================
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// CONST
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//==================================================
-const std::string shaderPathVertex = std::string(RESOURCE_PATH) + "shaders/codeVertexES.vs";
-const std::string shaderPathFragment = std::string(RESOURCE_PATH) + "shaders/codeFragmentES.fs";
-
-const std::string cssPathWindow = std::string(RESOURCE_PATH) + "styles/window.css";
-const std::string cssPathGlArea = std::string(RESOURCE_PATH) + "styles/glArea.css";
-const std::string cssPathConsole = std::string(RESOURCE_PATH) + "styles/console.css";
-const std::string cssPathButtons = std::string(RESOURCE_PATH) + "styles/buttons.css";
-const std::string cssPathCheckButtons = std::string(RESOURCE_PATH) + "styles/checkButtons.css";
-const std::string cssPathLabels = std::string(RESOURCE_PATH) + "styles/labels.css";
-const std::string cssPathSpinButtons = std::string(RESOURCE_PATH) + "styles/spinButtons.css";
-const std::string cssPathDrops = std::string(RESOURCE_PATH) + "styles/drops.css";
-
 
 //==================================================
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -250,8 +228,48 @@ GuiGtk::~GuiGtk(){
 void GuiGtk::construct_window_callback(GtkApplication* appPt, gpointer userData){
     // ----- Main instantiation -----
     windowPtr_ = gtk_application_window_new(appPt);
+
     glAreaVoltagePtr_ = gtk_gl_area_new();
     glAreaSpectrumPtr_ = gtk_gl_area_new();
+
+    #if defined(_GTK4_DEF_)
+        #if defined(_OPENGL_CORE_)
+            gtk_gl_area_set_allowed_apis(GTK_GL_AREA(glAreaVoltagePtr_), GDK_GL_API_GL);
+            gtk_gl_area_set_allowed_apis(GTK_GL_AREA(glAreaSpectrumPtr_), GDK_GL_API_GL);
+            gtk_gl_area_set_required_version(GTK_GL_AREA(glAreaVoltagePtr_), 3, 3);
+            gtk_gl_area_set_required_version(GTK_GL_AREA(glAreaSpectrumPtr_), 3, 3);
+        #elif defined(_OPENGL_ES_)
+            gtk_gl_area_set_allowed_apis(GTK_GL_AREA(glAreaVoltagePtr_), GDK_GL_API_GLES);
+            gtk_gl_area_set_allowed_apis(GTK_GL_AREA(glAreaSpectrumPtr_), GDK_GL_API_GLES);
+            #if defined(_OPENGL_2_0_)
+                gtk_gl_area_set_required_version(GTK_GL_AREA(glAreaVoltagePtr_), 2, 0);
+                gtk_gl_area_set_required_version(GTK_GL_AREA(glAreaSpectrumPtr_), 2, 0);
+                gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(glAreaVoltagePtr_), false);
+                gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(glAreaSpectrumPtr_), false);
+                gtk_gl_area_set_has_stencil_buffer(GTK_GL_AREA(glAreaVoltagePtr_), false);
+                gtk_gl_area_set_has_stencil_buffer(GTK_GL_AREA(glAreaSpectrumPtr_), false);
+            #endif
+        #endif
+    #elif defined(_GTK3_DEF_)
+        #if defined(_OPENGL_CORE_)
+            gtk_gl_area_set_required_version(GTK_GL_AREA(glAreaVoltagePtr_), 3, 3);
+            gtk_gl_area_set_required_version(GTK_GL_AREA(glAreaSpectrumPtr_), 3, 3);
+        #elif defined(_OPENGL_ES_)
+            //gtk_gl_area_set_use_es(GTK_GL_AREA(glAreaVoltagePtr_), TRUE);
+            //gtk_gl_area_set_use_es(GTK_GL_AREA(glAreaSpectrumPtr_), TRUE);
+            #if defined(_OPENGL_2_0_)
+                gtk_gl_area_set_required_version(GTK_GL_AREA(glAreaVoltagePtr_), 2, 0);
+                gtk_gl_area_set_required_version(GTK_GL_AREA(glAreaSpectrumPtr_), 2, 0);
+                gtk_gl_area_set_has_alpha(GTK_GL_AREA(glAreaVoltagePtr_), false);
+                gtk_gl_area_set_has_alpha(GTK_GL_AREA(glAreaSpectrumPtr_), false);
+                gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(glAreaVoltagePtr_), false);
+                gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(glAreaSpectrumPtr_), false);
+                gtk_gl_area_set_has_stencil_buffer(GTK_GL_AREA(glAreaVoltagePtr_), false);
+                gtk_gl_area_set_has_stencil_buffer(GTK_GL_AREA(glAreaSpectrumPtr_), false);
+            #endif
+        #endif
+    #endif
+
     buttonStartStopPtr_ = gtk_button_new_with_label("Start");
     const char *optionsVolDiv[] = {
         "0.1v/div",
@@ -299,6 +317,7 @@ void GuiGtk::construct_window_callback(GtkApplication* appPt, gpointer userData)
     buttonDocPtr_ = gtk_button_new_with_label("Generate CSV");
     labelPortPtr_ = gtk_label_new("SERIAL PORT");
     #if defined(_GTK4_DEF_)
+        deviceListPortPtr_ = gtk_string_list_new(nullptr);
         dropPortPtr_ = gtk_drop_down_new(G_LIST_MODEL(deviceListPortPtr_), nullptr);
     #elif defined(_GTK3_DEF_)
         dropPortPtr_ = gtk_combo_box_text_new();
@@ -405,9 +424,7 @@ void GuiGtk::construct_window_callback(GtkApplication* appPt, gpointer userData)
         gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(dropVoltDivPtr_), optionsVolDiv[13]);
         gtk_combo_box_set_active(GTK_COMBO_BOX(dropVoltDivPtr_), 5);
     #endif
-    #if defined(_GTK4_DEF_)
-        deviceListPortPtr_ = gtk_string_list_new(nullptr);//eeeeeeeee
-    #endif
+    
     gtk_widget_set_size_request(checkSignal1Ptr_, WIDGET_WIDTH, WIDGET_LENGHT);
     gtk_widget_set_size_request(checkSignal2Ptr_, WIDGET_WIDTH, WIDGET_LENGHT);
     gtk_widget_set_size_request(checkSignal3Ptr_, WIDGET_WIDTH, WIDGET_LENGHT);
@@ -520,40 +537,65 @@ void GuiGtk::destroy_window_callback([[maybe_unused]]GtkWidget *widget, [[maybe_
 
 void GuiGtk::realize_voltage_callback(GtkGLArea *area, [[maybe_unused]]gpointer userData){
     gtk_gl_area_make_current(area);
-    if(gtk_gl_area_get_error(area) != NULL){
-        std::cerr << "Failed to link contex areaSignal : realize\n";
+
+    GError *error = gtk_gl_area_get_error(area);
+    if(error != NULL){
+        std::cerr << "Error en realize_voltage_callback: "
+            << error->message
+            << std::endl;
         return;
     }
 
-    ProgramShader shader(shaderPathVertex.c_str(), shaderPathFragment.c_str());
-    idShaderVolt_ = shader.shaderProgramId;
+    // Consultar que API quedó activa.
+    GdkGLContext* context = gtk_gl_area_get_context(area);
 
-    glEnable(GL_CULL_FACE);
+    if(context == nullptr){
+        std::cerr << "Contexto nulo en realize_voltage_callback\n";
+        return;
+    }
+
+    #if defined(_GTK4_DEF_)
+        bool isOpenGLES = (gdk_gl_context_get_api(context) == GDK_GL_API_GLES);
+    #elif defined(_GTK3_DEF_)
+        bool isOpenGLES = gdk_gl_context_get_use_es(context);
+    #endif
+
+    if(isOpenGLES){
+        DRV_FRAMW::ProgramShader::create_program_shader(shaderPathVertexES.c_str(), shaderPathFragmentES.c_str());
+    }else{
+        DRV_FRAMW::ProgramShader::create_program_shader(shaderPathVertex.c_str(), shaderPathFragment.c_str());
+    }
+    idShaderVolt_ = DRV_FRAMW::ProgramShader::shaderProgramId;
+
     glFrontFace(GL_CCW);
     glCullFace(GL_BACK);
-    glEnable(GL_DEPTH_TEST);
 
-    create_VAO(gridVoltage_, false);
+    DRV_FRAMW::ProgramShader::create_VAO(gridVoltage_, false);
     if(voltagesPtr_){
-        create_VAO(voltagesPtr_[0], true);
-        create_VAO(voltagesPtr_[1], true);
-        create_VAO(voltagesPtr_[2], true);
-        create_VAO(voltagesPtr_[3], true);
+        DRV_FRAMW::ProgramShader::create_VAO(voltagesPtr_[0], true);
+        DRV_FRAMW::ProgramShader::create_VAO(voltagesPtr_[1], true);
+        DRV_FRAMW::ProgramShader::create_VAO(voltagesPtr_[2], true);
+        DRV_FRAMW::ProgramShader::create_VAO(voltagesPtr_[3], true);
     }
 }
 
 void GuiGtk::unrealize_voltage_callback(GtkGLArea *area, [[maybe_unused]]gpointer userData){
     gtk_gl_area_make_current(area);
-    if(gtk_gl_area_get_error(area) != NULL){
-        std::cerr << "Failed to link contex areaSignal : unrealize\n"; 
+
+    GError *error = gtk_gl_area_get_error(area);
+    if(error != NULL){
+        std::cerr << "Error en unrealize_voltage_callback: "
+            << error->message
+            << std::endl;
+        return;
     }
 
-    destroy_VAO(gridVoltage_);
+    DRV_FRAMW::ProgramShader::destroy_VAO(gridVoltage_);
     if(voltagesPtr_){
-        destroy_VAO(voltagesPtr_[0]);
-        destroy_VAO(voltagesPtr_[1]);
-        destroy_VAO(voltagesPtr_[2]);
-        destroy_VAO(voltagesPtr_[3]);
+        DRV_FRAMW::ProgramShader::destroy_VAO(voltagesPtr_[0]);
+        DRV_FRAMW::ProgramShader::destroy_VAO(voltagesPtr_[1]);
+        DRV_FRAMW::ProgramShader::destroy_VAO(voltagesPtr_[2]);
+        DRV_FRAMW::ProgramShader::destroy_VAO(voltagesPtr_[3]);
     }
 
     glDeleteProgram(idShaderVolt_);
@@ -563,18 +605,22 @@ gboolean GuiGtk::render_voltage_callback(GtkGLArea *area, [[maybe_unused]]GdkGLC
     assert(voltagesPtr_ != nullptr && signalCapturerPtr_ != nullptr);
 
     gtk_gl_area_make_current(area);
-    if(gtk_gl_area_get_error(area) != NULL){
-        std::cerr << "Failed to link contex areaSignal : render\n";
+
+    GError* error1 = gtk_gl_area_get_error(area);
+    if(error1 != NULL){
+        std::cerr << "Error en render_voltage_callback: "
+            << error1->message
+            << std::endl;
         return FALSE;
     }
 
     glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT);
 
     if(idShaderVolt_ != 0){
         glUseProgram(idShaderVolt_);
         //aqui dibuja
-        draw_VAO(gridVoltage_, gridVoltage_.get_numOfPoints(), 1);
+        DRV_FRAMW::ProgramShader::draw_VAO(gridVoltage_, gridVoltage_.get_numOfPoints(), 1);
 
         for(unsigned int i = 0; i < 4; i++){
             if(stateSignal_[i]){
@@ -582,17 +628,17 @@ gboolean GuiGtk::render_voltage_callback(GtkGLArea *area, [[maybe_unused]]GdkGLC
                     std::lock_guard<std::mutex> lock(signalCapturerPtr_->get_mutex());
 
                     voltagesPtr_[i].apply_changes(offsets_[i], voltDiv_, M_, stateStartStop_);
-                    update_VAO(voltagesPtr_[i], M_);
-                    draw_VAO(voltagesPtr_[i], M_, 2);
+                    DRV_FRAMW::ProgramShader::update_VAO(voltagesPtr_[i], M_);
+                    DRV_FRAMW::ProgramShader::draw_VAO(voltagesPtr_[i], M_, 2);
                 }
             }
         }
     }
 
     // Verificar errores de OpenGL
-    GLenum error = glGetError();
-    if (error != GL_NO_ERROR) {
-        std::cerr << "OpenGL Error: " << error << std::endl;
+    GLenum error2 = glGetError();
+    if (error2 != GL_NO_ERROR) {
+        std::cerr << "Error OpenGL en render_voltage_callback: " << error2 << std::endl;
     }
 
     return TRUE;
@@ -605,45 +651,64 @@ void GuiGtk::resize_voltage_callback([[maybe_unused]]GtkGLArea *area, [[maybe_un
 void GuiGtk::realize_spectrum_callback(GtkGLArea *area, [[maybe_unused]]gpointer userData){
     gtk_gl_area_make_current(area);
 
-    if(!gtk_gl_area_get_context(area)){
-        std::cerr << "No OpenGL context available\n";
+    GError* error = gtk_gl_area_get_error(area);
+    if(error != NULL){
+        std::cerr << "Error en realize_spectrum_callback: "
+            << error->message
+            << std::endl;
         return;
     }
 
-    if(gtk_gl_area_get_error(area) != NULL){
-        std::cerr << "Failed to link contex areaSpectrum : realize\n";
+    // Consultar que API quedó activa.
+    GdkGLContext* context = gtk_gl_area_get_context(area);
+
+    if(context == nullptr){
+        std::cerr << "Contexto nulo en realize_spectrum_callback\n";
         return;
     }
 
-    ProgramShader shader(shaderPathVertex.c_str(), shaderPathFragment.c_str());
-    idShaderSpec_ = shader.shaderProgramId;
+    #if defined(_GTK4_DEF_)
+        bool isOpenGLES = (gdk_gl_context_get_api(context) == GDK_GL_API_GLES);
+    #elif defined(_GTK3_DEF_)
+        bool isOpenGLES = gdk_gl_context_get_use_es(context);
+    #endif
 
-    glEnable(GL_CULL_FACE);
+    if(isOpenGLES){
+        DRV_FRAMW::ProgramShader::create_program_shader(shaderPathVertexES.c_str(), shaderPathFragmentES.c_str());
+    }else{
+        DRV_FRAMW::ProgramShader::create_program_shader(shaderPathVertex.c_str(), shaderPathFragment.c_str());
+    }
+    idShaderSpec_ = DRV_FRAMW::ProgramShader::shaderProgramId;
+
     glFrontFace(GL_CCW);
     glCullFace(GL_BACK);
-    glEnable(GL_DEPTH_TEST);
 
     //Aqui crea los espectros
     if(voltagesPtr_){
-        create_VAO(voltagesPtr_[0].spectrumSignal_, true);
-        create_VAO(voltagesPtr_[1].spectrumSignal_, true);
-        create_VAO(voltagesPtr_[2].spectrumSignal_, true);
-        create_VAO(voltagesPtr_[3].spectrumSignal_, true);
+        DRV_FRAMW::ProgramShader::create_VAO(voltagesPtr_[0].spectrumSignal_, true);
+        DRV_FRAMW::ProgramShader::create_VAO(voltagesPtr_[1].spectrumSignal_, true);
+        DRV_FRAMW::ProgramShader::create_VAO(voltagesPtr_[2].spectrumSignal_, true);
+        DRV_FRAMW::ProgramShader::create_VAO(voltagesPtr_[3].spectrumSignal_, true);
     }
 }
 
 void GuiGtk::unrealize_spectrum_callback(GtkGLArea *area, [[maybe_unused]]gpointer userData){
     gtk_gl_area_make_current(area);
-    if(gtk_gl_area_get_error(area) != NULL){
-        std::cerr << "Failed to link contex areaSpectrum : unrealize\n"; 
+
+    GError* error = gtk_gl_area_get_error(area);
+    if(error != NULL){
+        std::cerr << "Error en unrealize_spectrum_callback: "
+            << error->message
+            << std::endl;
+        return;
     }
 
     //Aqui Elimina los spectros
     if(voltagesPtr_){
-        destroy_VAO(voltagesPtr_[0].spectrumSignal_);
-        destroy_VAO(voltagesPtr_[1].spectrumSignal_);
-        destroy_VAO(voltagesPtr_[2].spectrumSignal_);
-        destroy_VAO(voltagesPtr_[3].spectrumSignal_);
+        DRV_FRAMW::ProgramShader::destroy_VAO(voltagesPtr_[0].spectrumSignal_);
+        DRV_FRAMW::ProgramShader::destroy_VAO(voltagesPtr_[1].spectrumSignal_);
+        DRV_FRAMW::ProgramShader::destroy_VAO(voltagesPtr_[2].spectrumSignal_);
+        DRV_FRAMW::ProgramShader::destroy_VAO(voltagesPtr_[3].spectrumSignal_);
     }
 
     glDeleteProgram(idShaderSpec_);
@@ -653,13 +718,17 @@ gboolean GuiGtk::render_spectrum_callback(GtkGLArea *area, [[maybe_unused]]GdkGL
     assert(voltagesPtr_ != nullptr && signalCapturerPtr_ != nullptr);
 
     gtk_gl_area_make_current(area);
-    if(gtk_gl_area_get_error(area) != NULL){
-        std::cerr << "Failed to link contex areaSpectrum : render\n";
+
+    GError* error1 = gtk_gl_area_get_error(area);
+    if(error1 != NULL){
+        std::cerr << "Error en render_spectrum_callback: "
+            << error1->message
+            << std::endl;
         return false;
     }
 
     glClearColor(0.22f, 0.2f, 0.2f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT);
 
     if(idShaderSpec_ != 0){
         glUseProgram(idShaderSpec_);
@@ -671,17 +740,17 @@ gboolean GuiGtk::render_spectrum_callback(GtkGLArea *area, [[maybe_unused]]GdkGL
 
                     voltagesPtr_[i].calculate_spectrum(voltagesPtr_[i].get_numOfPoints());
                     voltagesPtr_[i].spectrumSignal_.update_vertex(voltagesPtr_[0].get_numOfPoints());
-                    update_VAO(voltagesPtr_[i].spectrumSignal_, voltagesPtr_[0].get_numOfPoints());
-                    draw_VAO(voltagesPtr_[i].spectrumSignal_, voltagesPtr_[0].get_numOfPoints(), 2);
+                    DRV_FRAMW::ProgramShader::update_VAO(voltagesPtr_[i].spectrumSignal_, voltagesPtr_[0].get_numOfPoints());
+                    DRV_FRAMW::ProgramShader::draw_VAO(voltagesPtr_[i].spectrumSignal_, voltagesPtr_[0].get_numOfPoints(), 2);
                 }
             }
         }
     }
 
     // Verificar errores de OpenGL
-    GLenum error = glGetError();
-    if (error != GL_NO_ERROR) {
-        std::cerr << "OpenGL Error: " << error << std::endl;
+    GLenum error2 = glGetError();
+    if (error2 != GL_NO_ERROR) {
+        std::cerr << "Error OpenGL: " << error2 << std::endl;
     }
 
     return true;
@@ -895,120 +964,6 @@ gboolean GuiGtk::render([[maybe_unused]]gpointer userData){
     }
 
     return G_SOURCE_CONTINUE;
-}
-
-void GuiGtk::create_VAO(DOMN::VaoObject& vaoObject, bool staticDynamic){
-    if(vaoObject.get_vao()) //VAO ya existe
-        return;
-    
-    glGenVertexArrays(1, &vaoObject.get_vao());
-
-    if(vaoObject.get_elements_pt() == nullptr){
-        glGenBuffers(2, &vaoObject.get_vertex_ind());
-    }else{
-        glGenBuffers(3, &vaoObject.get_vertex_ind());
-    }
-
-    glBindVertexArray(vaoObject.get_vao());
-
-    glBindBuffer(GL_ARRAY_BUFFER, vaoObject.get_vertex_ind());
-    if(staticDynamic){
-        glBufferData(GL_ARRAY_BUFFER, 2*vaoObject.get_numOfPoints()*sizeof(float), vaoObject.get_vertices_pt(), GL_DYNAMIC_DRAW);
-    }else{
-        glBufferData(GL_ARRAY_BUFFER, 2*vaoObject.get_numOfPoints()*sizeof(float), vaoObject.get_vertices_pt(), GL_STATIC_DRAW);
-    }
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2*sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-
-    glBindBuffer(GL_ARRAY_BUFFER, vaoObject.get_color_ind());
-    glBufferData(GL_ARRAY_BUFFER, 3*vaoObject.get_numOfPoints()*sizeof(float), vaoObject.get_color_pt(), GL_STATIC_DRAW);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3*sizeof(float), (void*)0);
-    glEnableVertexAttribArray(1);
-
-    if(vaoObject.get_elements_pt() != nullptr){
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vaoObject.get_elements_ind());
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, vaoObject.get_numOfInd()*sizeof(unsigned int), vaoObject.get_elements_pt(), GL_STATIC_DRAW);
-    }
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
-
-    GLenum error = glGetError();
-    if(error != GL_NO_ERROR){
-        std::cerr << "Error al crear VAO: " << error << std::endl;
-    }
-}
-
-void GuiGtk::destroy_VAO(DOMN::VaoObject& vaoObject){
-    if(vaoObject.get_vao()){
-        glDeleteVertexArrays(1, &vaoObject.get_vao());
-        vaoObject.get_vao() = 0;
-    }
-
-    if(vaoObject.get_elements_pt() != nullptr){
-        glDeleteBuffers(3, &vaoObject.get_vertex_ind());
-        vaoObject.get_vertex_ind() = 0;
-        vaoObject.get_color_ind() = 0;
-        vaoObject.get_elements_ind() = 0;
-    }else{
-        glDeleteBuffers(2, &vaoObject.get_vertex_ind());
-        vaoObject.get_vertex_ind() = 0;
-        vaoObject.get_color_ind() = 0;
-    }
-
-    GLenum error = glGetError();
-    if(error != GL_NO_ERROR){
-        std::cerr << "Error al destruir VAO: " << error << std::endl;
-    }
-}
-
-void GuiGtk::draw_VAO(DOMN::VaoObject& vaoObject, unsigned long numPoints, unsigned int lineWidth){
-    if(!vaoObject.get_vao()) //No hay VAO
-        return;
-    
-    if(numPoints > vaoObject.get_numOfPoints())
-        numPoints = vaoObject.get_numOfPoints();
-
-    glLineWidth(lineWidth);
-
-    glBindVertexArray(vaoObject.get_vao());
-
-    if(vaoObject.get_elements_pt() == nullptr){
-        if(lineWidth == 1)
-            glDrawArrays(GL_LINES, 0, numPoints);
-        if(lineWidth == 2)
-            glDrawArrays(GL_LINE_STRIP, 0, numPoints);
-    }else{
-        glDrawElements(GL_LINES, vaoObject.get_numOfInd(), GL_UNSIGNED_INT, 0);
-    }
-
-    glBindVertexArray(0);
-
-    GLenum error = glGetError();
-    if(error != GL_NO_ERROR){
-        std::cerr << "Error al dibujar VAO: " << error << std::endl;
-    }
-}
-
-void GuiGtk::update_VAO(DOMN::VaoObject& vaoObject, unsigned long numPoints){
-    if(!vaoObject.get_vao()) //No hay VAO
-        return;
-    
-    if(numPoints > vaoObject.get_numOfPoints())
-        numPoints = vaoObject.get_numOfPoints(); 
-
-    glBindVertexArray(vaoObject.get_vao());
-
-    glBindBuffer(GL_ARRAY_BUFFER, vaoObject.get_vertex_ind());
-    glBufferSubData(GL_ARRAY_BUFFER, 0, 2*numPoints*sizeof(float), vaoObject.get_vertices_pt());
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
-
-    GLenum error = glGetError();
-    if(error != GL_NO_ERROR){
-        std::cerr << "Error al actualizar VAO: " << error << std::endl;
-    }
 }
 
 void GuiGtk::apply_css_styles(){

@@ -261,30 +261,6 @@ namespace DRV_FRAMW{
              */
             static gboolean render(gpointer userData);
 
-            /** \brief Create VAO in GPU.
-             *  \param vaoObject: VaoObject in RAM.
-             *  \param staticDynamic: false:static, true:dynamic
-             */
-            static void create_VAO(DOMN::VaoObject& vaoObject, bool staticDynamic);
-
-            /** \brief Delete VAO in GPU.
-             *  \param vaoObject: VaoObject in RAM.
-             */
-            static void destroy_VAO(DOMN::VaoObject& vaoObject);
-
-            /** \brief Draw VAO
-             *  \param vaoObject: VaoObject.
-             *  \param numPoints: Number of points to draw.
-             *  \param lineWidth: Line width to apply.
-             */
-            static void draw_VAO(DOMN::VaoObject& vaoObject, unsigned long numPoints, unsigned int lineWidth);
-
-            /** \brief Update VAO in GPU.
-             *  \param vaoObject: VaoObject in CPU.
-             *  \param numPoints: Number of points to update.
-             */
-            static void update_VAO(DOMN::VaoObject& vaoObject, unsigned long numPoints);
-
             /** \brief Apply CSS styles.
              */
             static void apply_css_styles();
