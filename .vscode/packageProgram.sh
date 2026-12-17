@@ -1,0 +1,9 @@
+CONFIGURATION="$1"
+
+IFS='-' read -r GTK GLTYPE GLVERSION ARCH <<< "$CONFIGURATION"
+
+make package \
+    ARCH="$ARCH" \
+    GTK="$GTK" \
+    OPENGL_TYPE="$GLTYPE" \
+    OPENGL_VERSION="$GLVERSION"

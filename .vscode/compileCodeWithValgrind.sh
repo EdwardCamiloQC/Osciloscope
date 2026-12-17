@@ -1,0 +1,10 @@
+CONFIGURATION="$1"
+
+IFS='-' read -r GTK GLTYPE GLVERSION <<< "$CONFIGURATION"
+
+make \
+    CONSTRUCTION=debug \
+    INSPECTOR=valgrind \
+    GTK="$GTK" \
+    OPENGL_TYPE="$GLTYPE" \
+    OPENGL_VERSION="$GLVERSION"

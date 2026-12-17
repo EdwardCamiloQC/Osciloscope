@@ -1,0 +1,9 @@
+CONFIGURATION="$1"
+
+IFS="-" read -r GTK GLTYPE GLVERSION <<< "$CONFIGURATION"
+
+make debugProject \
+    INSPECTOR=asan \
+    GTK="$GTK" \
+    OPENGL_TYPE="$GLTYPE" \
+    OPENGL_VERSION="$GLVERSION"
