@@ -81,6 +81,7 @@ dkms.conf
 !.vscode/launch.json
 !.vscode/extensions.json
 !.vscode/*.code-snippets
+!.vscode/*.sh
 
 # Local History for Visual Studio Code
 .history/
@@ -98,7 +99,6 @@ lsan.supp
 logs/*
 voltajes.*
 pkg/*
-packaging/*
 releases/*
 
 ### CMake ###
